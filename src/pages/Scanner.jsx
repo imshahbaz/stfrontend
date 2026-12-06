@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { fetchStrategyWithMargin, fetchStrategyBacktestWithMargin } from '../api/service';
+import { fetchStrategyWithMargin, fetchStrategyBacktestWithMargin, updateStrategyBacktest } from '../api/service';
 import { useStrategies } from '../context/StrategyContext';
 
 
@@ -335,6 +335,37 @@ export default function Scanner() {
     }
   };
 
+  const [updatingBacktest, setUpdatingBacktest] = useState(false);
+  const [updateBacktestFeedback, setUpdateBacktestFeedback] = useState(null);
+
+  useEffect(() => {
+    if (!updateBacktestFeedback) return;
+    const timer = setTimeout(() => {
+      setUpdateBacktestFeedback(null);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [updateBacktestFeedback]);
+
+  const handleUpdateBacktestResults = async () => {
+    setUpdatingBacktest(true);
+    setUpdateBacktestFeedback(null);
+    try {
+      await updateStrategyBacktest();
+      setUpdateBacktestFeedback({
+        type: 'success',
+        message: 'Backtest results update triggered successfully.',
+      });
+    } catch (err) {
+      console.error('Update backtest results failed:', err);
+      setUpdateBacktestFeedback({
+        type: 'error',
+        message: err.message || 'Failed to update backtest results.',
+      });
+    } finally {
+      setUpdatingBacktest(false);
+    }
+  };
+
   // Sort Toggle Handler
   const handleSort = (col) => {
     if (sortColumn === col) {
@@ -492,24 +523,57 @@ export default function Scanner() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={refreshStrategies}
-          disabled={loadingStrategies}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-700 hover:text-white disabled:opacity-50"
-        >
-          <svg
-            className={`h-4 w-4 ${loadingStrategies ? 'animate-spin text-blue-400' : ''}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleUpdateBacktestResults}
+            disabled={updatingBacktest}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-violet-500/30 bg-violet-600/20 px-4 py-2 text-sm font-medium text-violet-300 transition hover:bg-violet-600/30 hover:text-white disabled:opacity-50"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          Reload Strategies
-        </button>
+            <svg
+              className={`h-4 w-4 ${updatingBacktest ? 'animate-spin text-violet-300' : ''}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            {updatingBacktest ? 'Updating...' : 'Update Backtest Results'}
+          </button>
+
+          <button
+            type="button"
+            onClick={refreshStrategies}
+            disabled={loadingStrategies}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-700 hover:text-white disabled:opacity-50"
+          >
+            <svg
+              className={`h-4 w-4 ${loadingStrategies ? 'animate-spin text-blue-400' : ''}`}
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Reload Strategies
+          </button>
+        </div>
       </div>
+
+      {/* Feedback for Update Backtest Results */}
+      {updateBacktestFeedback && (
+        <div
+          className={`rounded-lg border p-3 text-xs ${
+            updateBacktestFeedback.type === 'success'
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+              : 'border-red-500/30 bg-red-500/10 text-red-400'
+          }`}
+        >
+          {updateBacktestFeedback.message}
+        </div>
+      )}
 
       {/* Strategy Control Panel */}
       <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl backdrop-blur-md">

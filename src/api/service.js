@@ -54,6 +54,7 @@ export const SERVER_ENDPOINTS = {
 export const SCANNER_ENDPOINTS = {
   FETCH_WITH_MARGIN: '/api/chartink/fetchWithMargin',
   BACKTEST_WITH_MARGIN: '/api/chartink/backtestWithMargin',
+  UPDATE_STRATEGY_BACKTEST: '/api/news/update-strategy-backtest',
 };
 
 /** Broker Management Endpoints */
@@ -381,6 +382,15 @@ export async function fetchStrategyBacktestWithMargin(strategy) {
   const response = await apiClient.get(SCANNER_ENDPOINTS.BACKTEST_WITH_MARGIN, {
     params: { strategy },
   });
+  return unwrapData(response);
+}
+
+/**
+ * POST /api/news/update-strategy-backtest
+ * @returns {Promise<any>}
+ */
+export async function updateStrategyBacktest() {
+  const response = await apiClient.post(SCANNER_ENDPOINTS.UPDATE_STRATEGY_BACKTEST);
   return unwrapData(response);
 }
 
